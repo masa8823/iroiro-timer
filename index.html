@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="いろいろタイマー">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFFFF" id="themeColor">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>いろいろタイマー</title>
+<style>
+:root{
+  --surface:#FFFFFF; --ink:#111113; --muted:#6C6C70; --line:#E3E3E8; --soft:#EEEEF2; --off:#C7C7CC;
+  --accent:#007AFF; --danger:#D70015; --switch:#34C759;
+  --stretch:#1F8A4C; --rest:#D9660A; --prep:#48484A; --done:#2F6FED;
+  --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  --num:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --surface:#000000; --ink:#F2F2F7; --muted:#98989F; --line:#2C2C2E; --soft:#1C1C1E; --off:#48484A;
+    --accent:#0A84FF; --danger:#FF6961; --switch:#30D158; }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--surface);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{min-height:100vh;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{color:var(--off);cursor:default}
+input{font:inherit;color:var(--ink);-webkit-user-select:text;user-select:text}
+[hidden]{display:none!important}
+
+/* 一覧 */
+.lh{display:flex;align-items:flex-end;justify-content:space-between;padding:calc(var(--st) + 14px) 10px 8px 20px}
+.lh h1{font-size:34px;font-weight:700;letter-spacing:.01em}
+.plus{color:var(--accent);width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.row{display:flex;align-items:center;margin-left:20px;border-bottom:1px solid var(--line)}
+.go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 0;text-align:left}
+.pi{flex:none;width:40px;height:40px;border-radius:50%;background:var(--stretch);display:flex;align-items:center;justify-content:center}
+.tx-w{min-width:0}
+.nm{display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm{display:block;font-size:14px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed{color:var(--accent);font-size:16px;padding:14px 20px 14px 14px}
+.empty{color:var(--muted);text-align:center;padding:72px 20px;font-size:15px}
+.ver{color:var(--muted);text-align:center;font-size:12px;padding:28px 0 calc(var(--sb) + 20px)}
+
+/* 編集 */
+.sheet{position:fixed;inset:0;background:var(--surface);overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:10}
+.eh{position:sticky;top:0;z-index:1;background:var(--surface);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(var(--st) + 10px) 6px 8px;border-bottom:1px solid var(--line)}
+.eh button{color:var(--accent);font-size:17px;padding:8px 12px}
+#eCancel{justify-self:start}
+#eSave{justify-self:end;font-weight:600}
+.eh b{font-size:17px;font-weight:600}
+.eb{padding:6px 0 calc(var(--sb) + 48px)}
+.f{display:flex;align-items:center;gap:8px;min-height:54px;margin-left:20px;padding-right:20px;border-bottom:1px solid var(--line)}
+.f .lb{flex:1;font-size:17px;white-space:nowrap}
+.f .un{font-size:17px;width:1.2em}
+.hint{color:var(--muted);font-size:14px;white-space:nowrap}
+.in{border:0;background:var(--soft);border-radius:8px;padding:7px 10px;font-size:17px;outline:none;min-width:0}
+.in:focus{box-shadow:0 0 0 2px var(--accent) inset}
+.in.tx{flex:2;text-align:right}
+.in.n{width:76px;text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin:16px 20px 8px;background:var(--soft);border-radius:9px;padding:2px}
+.seg button{padding:7px 0;border-radius:7px;font-size:15px}
+.seg button.on{background:var(--surface);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+@media (prefers-color-scheme:dark){.seg button.on{background:#3A3A3C}}
+.sh{color:var(--muted);font-size:13px;padding:20px 20px 6px}
+.item{margin-left:20px;padding:10px 12px 12px 0;border-bottom:1px solid var(--line)}
+.ir1{display:flex;align-items:center;gap:4px}
+.no{width:22px;flex:none;color:var(--muted);font-family:var(--num);font-size:15px}
+.ir1 .in{flex:1;text-align:left}
+.ib{color:var(--accent);width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none}
+.ir2{display:flex;align-items:center;gap:6px;margin-top:8px;padding-left:22px;font-size:15px;color:var(--muted)}
+.ir2 .in.n{width:64px}
+.ir2 .gap{width:10px}
+.addi{display:block;color:var(--accent);font-size:17px;padding:14px 20px}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:16px;background:var(--off);position:relative;cursor:pointer;transition:background .2s;outline:none}
+.sw::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.sw:checked{background:var(--switch)}
+.sw:checked::before{transform:translateX(20px)}
+.total{color:var(--muted);font-size:14px;padding:14px 20px 0}
+.delb{display:block;color:var(--danger);font-size:17px;padding:14px 20px;margin-top:28px}
+
+/* タイマー */
+.run{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;color:#fff;background:var(--prep);transition:background-color .25s}
+.run.stretch{background:var(--stretch)} .run.rest{background:var(--rest)} .run.done{background:var(--done)}
+.rh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(var(--st) + 8px) 6px 0;font-size:16px}
+.rh button{justify-self:start;padding:10px 12px;color:rgba(255,255,255,.9)}
+.rh b{font-weight:600;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh span{justify-self:end;padding-right:14px;color:rgba(255,255,255,.85);font-family:var(--num);font-variant-numeric:tabular-nums}
+.rm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16px}
+.rl{font-size:21px;font-weight:700;letter-spacing:.12em}
+.ri{font-size:30px;font-weight:700;margin-top:6px;min-height:40px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb{font-family:var(--num);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;font-size:min(54vw,34vh);margin:6px 0 10px;transition:opacity .2s}
+.rb.long{font-size:min(31vw,24vh)}
+.run.paused .rb{opacity:.45}
+.rn{font-size:16px;opacity:.88;min-height:24px}
+.rf{display:flex;justify-content:space-around;padding:10px 0 calc(var(--sb) + 14px);background:rgba(0,0,0,.13)}
+.rf button{color:#fff;font-size:17px;font-weight:600;min-width:96px;padding:14px 8px}
+</style>
+</head>
+<body>
+
+<div id="list">
+  <header class="lh">
+    <h1>タイマー</h1>
+    <button id="add" class="plus" aria-label="新しいタイマー">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18"/></svg>
+    </button>
+  </header>
+  <div id="rows"></div>
+  <p class="ver" id="ver"></p>
+</div>
+
+<div id="edit" class="sheet" hidden>
+  <header class="eh"><button id="eCancel">キャンセル</button><b id="eTitle"></b><button id="eSave">保存</button></header>
+  <div class="eb" id="eBody"></div>
+</div>
+
+<div id="run" class="run" hidden>
+  <header class="rh"><button id="rExit">‹ 一覧</button><b id="rName"></b><span id="rCount"></span></header>
+  <div class="rm">
+    <div class="rl" id="rLabel"></div>
+    <div class="ri" id="rItem"></div>
+    <div class="rb" id="rBig"></div>
+    <div class="rn" id="rNext"></div>
+  </div>
+  <footer class="rf" id="rfMain"><button id="rPrev">戻る</button><button id="rPause">一時停止</button><button id="rSkip">次へ</button></footer>
+  <footer class="rf" id="rfDone" hidden><button id="rHome">一覧へ</button><button id="rAgain">もう一度</button></footer>
+</div>
+
+<script>
+'use strict';
+const APP_VER = '1.0';
+const KEY = 'iroiro-timer:presets';
+const PREP = 5;          // スタート後の準備時間（秒）
+const MAXI = 30;         // 種目の上限
+const LIM = { sec: [1, 3599], rest: [0, 3599], count: [1, 999], rounds: [1, 99] };
+const COLORS = { prep: '#48484A', stretch: '#1F8A4C', rest: '#D9660A', done: '#2F6FED' };
+const $ = id => document.getElementById(id);
+
+/* ---------- 小さな道具 ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toInt = (v, min, max, def) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+function fmtDur(s) {
+  if (s < 60) return s + '秒';
+  const m = Math.floor(s / 60), r = s % 60;
+  if (m >= 60) return Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '');
+  return m + '分' + (r ? r + '秒' : '');
+}
+const fmtBig = n => n < 60 ? String(n) : Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+const perfNow = () => performance.now() / 1000;
+
+/* ---------- 保存 ---------- */
+function blank() {
+  return { id: uid(), name: '', mode: 'same', sec: 30, rest: 10, count: 10, countInf: false,
+    items: [{ name: '', sec: 30, rest: 10 }], rounds: 1, roundsInf: false };
+}
+function clean(p) {
+  if (!p || typeof p !== 'object') return null;
+  const items = (Array.isArray(p.items) ? p.items : []).slice(0, MAXI).map(x => ({
+    name: str(x && x.name, 20), sec: toInt(x && x.sec, 1, 3599, 30), rest: toInt(x && x.rest, 0, 3599, 10),
+  }));
+  if (!items.length) items.push({ name: '', sec: 30, rest: 10 });
+  return {
+    id: typeof p.id === 'string' && p.id ? p.id : uid(),
+    name: str(p.name, 30) || 'ストレッチ',
+    mode: p.mode === 'each' ? 'each' : 'same',
+    sec: toInt(p.sec, 1, 3599, 30), rest: toInt(p.rest, 0, 3599, 10),
+    count: toInt(p.count, 1, 999, 10), countInf: !!p.countInf,
+    items, rounds: toInt(p.rounds, 1, 99, 1), roundsInf: !!p.roundsInf,
+  };
+}
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (raw === null) { const first = [clean(Object.assign(blank(), { name: 'ストレッチ' }))]; persist(first); return first; }
+  try { const a = JSON.parse(raw); if (Array.isArray(a)) return a.map(clean).filter(Boolean); } catch (e) {}
+  return [];
+}
+function persist(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+let presets = load();
+
+function summary(p) {
+  if (p.mode === 'same') {
+    const head = p.countInf ? fmtDur(p.sec) + '・止めるまで' : fmtDur(p.sec) + ' × ' + p.count + '回';
+    return head + '・' + (p.rest > 0 ? '休み' + fmtDur(p.rest) : '休みなし');
+  }
+  const n = '種目' + p.items.length + 'つ';
+  if (p.roundsInf) return n + '・止めるまで';
+  return p.rounds > 1 ? n + ' × ' + p.rounds + '周' : n;
+}
+function totalSec(p) {
+  if (p.mode === 'same') return p.countInf ? Infinity : p.count * p.sec + (p.count - 1) * p.rest;
+  if (p.roundsInf) return Infinity;
+  const one = p.items.reduce((a, x) => a + x.sec + x.rest, 0);
+  return p.rounds * one - p.items[p.items.length - 1].rest;
+}
+
+/* ---------- 一覧 ---------- */
+const PLAY = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 2.8v10.4c0 .6.6 1 1.1.7l8.2-5.2c.5-.3.5-1 0-1.3L6.1 2.1C5.6 1.8 5 2.2 5 2.8z" fill="#fff"/></svg>';
+function renderList() {
+  const rows = $('rows');
+  if (!presets.length) { rows.innerHTML = '<p class="empty">右上の＋でタイマーを作れます</p>'; return; }
+  rows.innerHTML = presets.map(p =>
+    `<div class="row"><button class="go" data-go="${esc(p.id)}"><span class="pi">${PLAY}</span>` +
+    `<span class="tx-w"><span class="nm">${esc(p.name)}</span><span class="sm">${esc(summary(p))}</span></span></button>` +
+    `<button class="ed" data-ed="${esc(p.id)}">編集</button></div>`).join('');
+}
+$('rows').addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'), ed = e.target.closest('[data-ed]');
+  if (go) { const p = presets.find(x => x.id === go.dataset.go); if (p) startRun(p); }
+  else if (ed) openEdit(ed.dataset.ed);
+});
+$('add').addEventListener('click', () => openEdit(null));
+$('ver').textContent = 'いろいろタイマー ' + APP_VER;
+
+/* ---------- 編集 ---------- */
+let draft = null, editingId = null, delArmed = false;
+const ICON_UP = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l5-5 5 5"/></svg>';
+const ICON_DOWN = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg>';
+const ICON_X = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
+
+function openEdit(id) {
+  const src = id ? presets.find(x => x.id === id) : null;
+  editingId = src ? src.id : null;
+  draft = JSON.parse(JSON.stringify(src || blank()));
+  if (!src) draft.name = '';
+  delArmed = false;
+  $('eTitle').textContent = src ? 'タイマーを編集' : '新しいタイマー';
+  renderEdit();
+  $('edit').hidden = false;
+  $('edit').scrollTop = 0;
+}
+function closeEdit() { $('edit').hidden = true; draft = null; }
+
+const numRow = (label, k, v, unit, hint) =>
+  `<label class="f"><span class="lb">${label}</span>${hint ? `<span class="hint" data-h="${k}"></span>` : ''}` +
+  `<input class="in n" type="number" inputmode="numeric" pattern="[0-9]*" data-k="${k}" value="${v}"><span class="un">${unit}</span></label>`;
+const swRow = (label, k, on) =>
+  `<label class="f"><span class="lb">${label}</span><input type="checkbox" class="sw" data-t="${k}"${on ? ' checked' : ''}></label>`;
+
+function renderEdit() {
+  const d = draft;
+  let h = `<label class="f"><span class="lb">名前</span><input class="in tx" data-k="name" maxlength="30" placeholder="ストレッチ" value="${esc(d.name)}"></label>`;
+  h += `<div class="seg"><button data-m="same" class="${d.mode === 'same' ? 'on' : ''}">全部同じ</button><button data-m="each" class="${d.mode === 'each' ? 'on' : ''}">種目ごと</button></div>`;
+  if (d.mode === 'same') {
+    h += numRow('ストレッチ', 'sec', d.sec, '秒', true) + numRow('休み', 'rest', d.rest, '秒', true);
+    if (!d.countInf) h += numRow('回数', 'count', d.count, '回');
+    h += swRow('止めるまで続ける', 'countInf', d.countInf);
+  } else {
+    h += '<div class="sh">種目</div>';
+    const n = d.items.length;
+    d.items.forEach((it, i) => {
+      h += `<div class="item"><div class="ir1"><span class="no">${i + 1}</span>` +
+        `<input class="in" data-k="item:${i}:name" maxlength="20" placeholder="種目名（例：前屈）" value="${esc(it.name)}">` +
+        `<button class="ib" data-act="up" data-i="${i}" aria-label="上へ"${i === 0 ? ' disabled' : ''}>${ICON_UP}</button>` +
+        `<button class="ib" data-act="down" data-i="${i}" aria-label="下へ"${i === n - 1 ? ' disabled' : ''}>${ICON_DOWN}</button>` +
+        `<button class="ib" data-act="del" data-i="${i}" aria-label="消す"${n === 1 ? ' disabled' : ''}>${ICON_X}</button></div>` +
+        `<div class="ir2"><span>ストレッチ</span><input class="in n" type="number" inputmode="numeric" pattern="[0-9]*" data-k="item:${i}:sec" value="${it.sec}"><span>秒</span>` +
+        `<span class="gap"></span><span>休み</span><input class="in n" type="number" inputmode="numeric" pattern="[0-9]*" data-k="item:${i}:rest" value="${it.rest}"><span>秒</span></div></div>`;
+    });
+    if (n < MAXI) h += '<button class="addi" data-act="add">＋ 種目を追加</button>';
+    if (!d.roundsInf) h += numRow('くり返し', 'rounds', d.rounds, '周');
+    h += swRow('止めるまで続ける', 'roundsInf', d.roundsInf);
+  }
+  h += '<p class="total" id="eTotal"></p>';
+  if (editingId) h += '<button class="delb" id="eDel">このタイマーを削除</button>';
+  $('eBody').innerHTML = h;
+  updateCalc();
+}
+function getVal(k) {
+  const m = k.split(':');
+  if (m[0] === 'item') return draft.items[+m[1]][m[2]];
+  return draft[k];
+}
+function setVal(k, raw) {
+  const m = k.split(':');
+  const key = m[0] === 'item' ? m[2] : k;
+  const obj = m[0] === 'item' ? draft.items[+m[1]] : draft;
+  if (!obj) return;
+  if (key === 'name') { obj.name = raw.slice(0, m[0] === 'item' ? 20 : 30); return; }
+  const n = parseInt(raw, 10);
+  if (Number.isFinite(n) && LIM[key]) obj[key] = Math.min(LIM[key][1], Math.max(LIM[key][0], n));
+}
+function updateCalc() {
+  document.querySelectorAll('#eBody [data-h]').forEach(el => {
+    const v = draft[el.dataset.h];
+    el.textContent = v >= 60 ? fmtDur(v) : '';
+  });
+  const t = totalSec(draft);
+  $('eTotal').textContent = t === Infinity ? '止めるときは、左上の「‹ 一覧」を押します' : '合計 ' + fmtDur(t) + '（はじめの準備' + PREP + '秒をのぞく）';
+}
+const eBody = $('eBody');
+eBody.addEventListener('input', e => {
+  const k = e.target.dataset.k;
+  if (k) { setVal(k, e.target.value); updateCalc(); }
+});
+eBody.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.k && t.type === 'number') { setVal(t.dataset.k, t.value); t.value = getVal(t.dataset.k); updateCalc(); }
+  if (t.dataset.t) { draft[t.dataset.t] = t.checked; renderEdit(); }
+});
+eBody.addEventListener('focusin', e => {
+  if (e.target.type === 'number') setTimeout(() => { try { e.target.select(); } catch (err) {} }, 0);
+});
+eBody.addEventListener('click', e => {
+  const seg = e.target.closest('[data-m]');
+  if (seg) {
+    const m = seg.dataset.m;
+    if (m === draft.mode) return;
+    if (m === 'each' && draft.items.length === 1 && !draft.items[0].name) { draft.items[0].sec = draft.sec; draft.items[0].rest = draft.rest; }
+    draft.mode = m; renderEdit(); return;
+  }
+  const act = e.target.closest('[data-act]');
+  if (act && !act.disabled) {
+    const i = +act.dataset.i, it = draft.items;
+    if (act.dataset.act === 'up' && i > 0) [it[i - 1], it[i]] = [it[i], it[i - 1]];
+    else if (act.dataset.act === 'down' && i < it.length - 1) [it[i + 1], it[i]] = [it[i], it[i + 1]];
+    else if (act.dataset.act === 'del' && it.length > 1) it.splice(i, 1);
+    else if (act.dataset.act === 'add' && it.length < MAXI) {
+      const last = it[it.length - 1];
+      it.push({ name: '', sec: last.sec, rest: last.rest });
+      renderEdit();
+      const ins = eBody.querySelectorAll('[data-k$=":name"]');
+      const nin = ins[ins.length - 1];
+      if (nin) { nin.focus(); nin.scrollIntoView({ block: 'center' }); }
+      return;
+    }
+    renderEdit(); return;
+  }
+  if (e.target.id === 'eDel') {
+    if (!delArmed) { delArmed = true; e.target.textContent = 'もう一度押すと削除します'; return; }
+    presets = presets.filter(x => x.id !== editingId);
+    persist(presets); closeEdit(); renderList();
+  }
+});
+$('eCancel').addEventListener('click', closeEdit);
+$('eSave').addEventListener('click', () => {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const p = clean(draft);
+  if (editingId) { const i = presets.findIndex(x => x.id === editingId); if (i >= 0) presets[i] = p; else presets.push(p); }
+  else presets.push(p);
+  persist(presets); closeEdit(); renderList();
+});
+
+/* ---------- 音 ---------- */
+let ctx = null, master = null;
+function audioInit() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}  // マナーモードでも鳴らす
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
+    s.buffer = b; s.connect(ctx.destination); s.start(0);
+  } catch (e) {}
+}
+function tone(freq, at, len, vol, nodes) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  o.connect(g); g.connect(master);
+  o.start(at); o.stop(at + len + 0.03);
+  const rec = { o, g };
+  nodes.push(rec);
+  o.onended = () => { const k = nodes.indexOf(rec); if (k >= 0) nodes.splice(k, 1); try { g.disconnect(); } catch (e) {} };
+}
+// kind：tick＝ピッ、end＝ポーン（ストレッチの終わり）、start＝ピロン（ストレッチの始まり）、done＝全部おわり
+function sound(kind, perfT) {
+  if (!ctx || !run) return;
+  const wait = perfT - perfNow();
+  if (wait < -0.15) return;                       // 過ぎた音は鳴らさない
+  const at = ctx.currentTime + Math.max(0, wait), n = run.nodes;
+  try {
+    if (kind === 'tick') tone(880, at, 0.13, 0.55, n);
+    else if (kind === 'end') { tone(1760, at, 1.1, 0.5, n); tone(880, at, 1.1, 0.22, n); }
+    else if (kind === 'start') { tone(1318.5, at, 0.14, 0.5, n); tone(1760, at + 0.13, 0.5, 0.55, n); }
+    else if (kind === 'done') [1046.5, 1318.5, 1568, 2093].forEach((f, j) => tone(f, at + 0.25 + j * 0.15, j === 3 ? 1.3 : 0.3, 0.45, n));
+  } catch (e) {}
+}
+function cancelSounds() {
+  if (!run) return;
+  run.nodes.splice(0).forEach(({ o, g }) => { try { g.disconnect(); } catch (e) {} try { o.disconnect(); } catch (e) {} });
+}
+
+/* ---------- 画面をつけたままにする ---------- */
+let wakeLock = null;
+async function lockOn() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+function lockOff() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+/* ---------- タイマー本体 ---------- */
+let run = null;
+function startRun(p) {
+  audioInit();
+  const units = p.mode === 'same' ? [{ name: '', sec: p.sec, rest: p.rest }] : p.items.map(x => Object.assign({}, x));
+  const reps = p.mode === 'same' ? (p.countInf ? Infinity : p.count) : (p.roundsInf ? Infinity : p.rounds);
+  run = { p, units, N: units.length * reps, k: 0, steps: [{ type: 'prep', dur: PREP }], ended: false,
+    i: 0, start: 0, end: 0, paused: false, remain: 0, finished: false, nodes: [] };
+  const t = perfNow();
+  run.start = t; run.end = t + PREP;
+  schedule();
+  $('rName').textContent = p.name;
+  $('rfMain').hidden = false; $('rfDone').hidden = true;
+  $('run').hidden = false;
+  lockOn();
+  render();
+}
+// 必要な分だけ、手順（準備→ストレッチ→休み→…）を作る。止めるまで続けるときも同じ
+function ensure(i) {
+  while (!run.ended && run.steps.length <= i) {
+    if (run.k >= run.N) { run.ended = true; break; }
+    const u = run.units[run.k % run.units.length];
+    run.steps.push({ type: 'stretch', dur: u.sec, name: u.name, num: run.k + 1 });
+    if (run.k + 1 < run.N && u.rest > 0) run.steps.push({ type: 'rest', dur: u.rest, num: run.k + 1 });
+    run.k++;
+  }
+}
+const cur = () => run.steps[run.i];
+// 今の手順の終わりに向けた音を予約する（3・2・1のピッと、0の音）
+function schedule() {
+  const s = cur(), e = run.end;
+  for (const k of [3, 2, 1]) if (s.dur - k >= 0.5) sound('tick', e - k);
+  ensure(run.i + 2);
+  const nx = run.steps[run.i + 1];
+  if (s.type === 'stretch') {
+    sound('end', e);
+    if (!nx) sound('done', e + 0.5);
+    else if (nx.type === 'stretch') sound('start', e + 0.45);
+  } else sound('start', e);
+}
+function setPhase(t) { run.start = t; run.end = t + cur().dur; run.remain = cur().dur; }
+function finish() {
+  run.finished = true; run.paused = false;
+  $('rfMain').hidden = true; $('rfDone').hidden = false;
+  lockOff();
+  render();
+}
+function tick() {
+  if (!run || run.paused || run.finished) return;
+  const t = perfNow();
+  let guard = 0;
+  while (!run.finished && t >= run.end && guard++ < 500) {
+    ensure(run.i + 1);
+    if (run.i + 1 >= run.steps.length) { finish(); break; }
+    run.i++;
+    setPhase(run.end);
+    schedule();
+  }
+  render();
+}
+function skip() {
+  if (!run || run.finished) return;
+  cancelSounds(); audioInit();
+  const t = perfNow();
+  ensure(run.i + 1);
+  if (run.i + 1 >= run.steps.length) { sound('done', t - 0.2); finish(); return; }
+  run.i++;
+  setPhase(t);
+  if (!run.paused) { if (cur().type === 'stretch') sound('start', t); schedule(); }
+  render();
+}
+function back() {
+  if (!run || run.finished) return;
+  cancelSounds(); audioInit();
+  const t = perfNow();
+  const elapsed = run.paused ? cur().dur - run.remain : t - run.start;
+  if (elapsed < 2 && run.i > 0) run.i--;
+  setPhase(t);
+  if (!run.paused) { if (cur().type === 'stretch') sound('start', t); schedule(); }
+  render();
+}
+function pauseRun() {
+  if (!run || run.finished || run.paused) return;
+  run.remain = Math.max(0, run.end - perfNow());
+  run.paused = true;
+  cancelSounds();
+  render();
+}
+function resumeRun() {
+  if (!run || run.finished || !run.paused) return;
+  audioInit();
+  const t = perfNow();
+  run.end = t + run.remain; run.start = run.end - cur().dur;
+  run.paused = false;
+  schedule(); lockOn(); render();
+}
+function exitRun() {
+  cancelSounds();
+  run = null;
+  $('run').hidden = true;
+  lockOff();
+  setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? '#000000' : '#FFFFFF');
+}
+function setTheme(c) { const m = $('themeColor'); if (m.content !== c) m.content = c; }
+function setText(id, v) { const el = $(id); if (el.textContent !== v) el.textContent = v; }
+
+function render() {
+  if (!run) return;
+  const R = $('run');
+  if (run.finished) {
+    R.className = 'run done';
+    setTheme(COLORS.done);
+    setText('rCount', ''); setText('rLabel', 'おわり'); setText('rItem', 'おつかれさまでした');
+    const big = Number.isFinite(run.N) ? run.N + '回' : '';
+    setText('rBig', big); $('rBig').className = 'rb long';
+    setText('rNext', '');
+    return;
+  }
+  const s = cur();
+  R.className = 'run ' + s.type + (run.paused ? ' paused' : '');
+  setTheme(COLORS[s.type]);
+  const rem = run.paused ? run.remain : Math.max(0, run.end - perfNow());
+  const n = Math.max(1, Math.ceil(rem - 0.001));
+  const big = fmtBig(n);
+  setText('rBig', big);
+  $('rBig').className = big.length > 2 ? 'rb long' : 'rb';
+  setText('rLabel', { prep: '準備', stretch: 'ストレッチ', rest: '休み' }[s.type]);
+  setText('rItem', s.type === 'stretch' ? s.name : '');
+  setText('rCount', s.type === 'prep' ? '' : Number.isFinite(run.N) ? s.num + ' / ' + run.N : s.num + '回目');
+  setText('rNext', run.paused ? '一時停止中' : nextText());
+  setText('rPause', run.paused ? '再開' : '一時停止');
+}
+function nextText() {
+  ensure(run.i + 2);
+  const a = run.steps[run.i + 1], b = run.steps[run.i + 2];
+  if (!a) return '次：おわり';
+  if (a.type === 'rest') return '次：休み ' + fmtDur(a.dur) + (b && b.name ? ' → ' + b.name : '');
+  return '次：' + (a.name || 'ストレッチ') + ' ' + fmtDur(a.dur);
+}
+
+$('rPause').addEventListener('click', () => { if (run && run.paused) resumeRun(); else pauseRun(); });
+$('rSkip').addEventListener('click', skip);
+$('rPrev').addEventListener('click', back);
+$('rExit').addEventListener('click', exitRun);
+$('rHome').addEventListener('click', exitRun);
+$('rAgain').addEventListener('click', () => { const p = run && run.p; exitRun(); if (p) startRun(p); });
+
+// ほかのアプリに切り替えたら一時停止（iPhoneは裏では動けないため）。戻ったら画面をつけたままに
+document.addEventListener('visibilitychange', () => {
+  if (!run) return;
+  if (document.visibilityState === 'hidden') pauseRun();
+  else if (!run.finished) lockOn();
+});
+setInterval(tick, 100);
+
+renderList();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
